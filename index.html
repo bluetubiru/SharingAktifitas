@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Terbaru Saya - YouTube Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans">
+
+    <header class="bg-linear-to-b from-red-700 to-gray-900 py-16 px-6 text-center shadow-lg">
+        <div class="max-w-3xl mx-auto">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl text-red-600 text-3xl font-bold mb-4 shadow-md">
+                ▶
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight md:text-5xl mb-3">
+                Welcome to My Video Hub
+            </h1>
+            <p class="text-gray-200 text-lg md:text-xl max-w-2xl mx-auto font-medium">
+                Tonton video terbaru dan terupdate yang disinkronkan langsung dari channel YouTube saya.
+            </p>
+            <div class="mt-6">
+                <span class="inline-flex items-center bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-500/30">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full mr-2 animate-pulse"></span>
+                    Auto-Sync Aktif via RSS Feed
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-12">
+        <h2 class="text-2xl font-bold text-gray-100 mb-8 border-b border-gray-800 pb-3 flex items-center">
+            <span>📺 Video Terbaru</span>
+        </h2>
+
+        <div id="loading" class="text-center py-20">
+            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-red-500 border-t-transparent"></div>
+            <p class="text-gray-400 text-sm mt-3 font-medium">Menarik video terbaru dari YouTube...</p>
+        </div>
+
+        <div id="error-msg" class="hidden bg-red-900/30 border border-red-500/40 text-red-200 p-4 rounded-xl text-center max-w-md mx-auto my-10">
+            ❌ Gagal memuat video. Pastikan Link RSS YouTube Anda sudah benar di dalam kode script!
+        </div>
+
+        <div id="video-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+    </main>
+
+    <footer class="bg-gray-950 border-t border-gray-800 text-center py-8 text-sm text-gray-500 font-medium">
+        <p>&copy; 2026 YouTube Video Hub. Powered by YouTube RSS Feed.</p>
+    </footer>
+
+    <script>
+        // =====================================================================================
+        // ⚠️ TEMPATKAN LINK RSS YOUTUBE ANDA DI BAWAH INI! ⚠️
+        // Contoh format link RSS YouTube: 
+        // https://www.youtube.com/feeds/videos.xml?channel_id=UCxxxxxxxxx (Ganti dengan ID channel Anda)
+        // =====================================================================================
+        const YOUTUBE_RSS_URL = "https://www.youtube.com/feeds/videos.xml?channel_id=UCsWGjFilQTLEVE7gW1CvbEA"; 
+        // =====================================================================================
+
+        // Fungsi mengambil data dari RSS dan merendernya ke HTML
+        async function fetchYouTubeVideos() {
+            const gridContainer = document.getElementById('video-grid');
+            const loadingIndicator = document.getElementById('loading');
+            const errorIndicator = document.getElementById('error-msg');
+
+            // Pengaman jika pengguna belum mengganti placeholder URL-nya
+            if (YOUTUBE_RSS_URL === "PASANG_LINK_RSS_YOUTUBE_ANDA_DI_SINI" || !YOUTUBE_RSS_URL) {
+                loadingIndicator.classList.add('hidden');
+                errorIndicator.innerHTML = "🔧 <b>Konfigurasi Diperlukan:</b> Harap buka file HTML ini dan ganti tulisan <code class='bg-gray-800 px-1 text-yellow-400'>'PASANG_LINK_RSS_YOUTUBE_ANDA_DI_SINI'</code> dengan URL RSS asli Channel Anda.";
+                errorIndicator.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                // Menggunakan rss2json API gratis untuk mengubah XML YouTube menjadi objek JSON JavaScript yang mudah diolah
+                const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(YOUTUBE_RSS_URL)}`;
+                
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (data.status !== 'ok' || !data.items) {
+                    throw new Error("Respon RSS tidak valid");
+                }
+
+                // Sembunyikan loading spinner
+                loadingIndicator.classList.add('hidden');
+
+                // Lakukan perulangan untuk setiap item video yang didapat dari RSS feed
+                data.items.forEach(video => {
+                    // Ekstrak ID Video dari URL YouTube untuk membuat thumbnail gambar kualitas tinggi
+                    const videoId = video.link.split('v=')[1];
+                    const thumbnailUrl = videoId 
+                        ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` 
+                        : video.thumbnail; // Fallback ke thumbnail bawaan RSS jika gagal split
+
+                    // Template HTML Kardus Konten Video (Card)
+                    const videoCard = `
+                        <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700/50 shadow-xs hover:shadow-xl hover:border-red-500/40 transition-all duration-300 flex flex-col justify-between group">
+                            <div>
+                                <a href="${video.link}" target="_blank" class="block relative overflow-hidden aspect-video bg-gray-900">
+                                    <img src="${thumbnailUrl}" alt="${video.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
+                                    <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-300">
+                                        <span class="bg-red-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold pl-1 shadow-md">▶</span>
+                                    </div>
+                                </a>
+                                <div class="p-5">
+                                    <h3 class="font-bold text-gray-100 text-base line-clamp-2 group-hover:text-red-400 transition mb-2">
+                                        <a href="${video.link}" target="_blank">${video.title}</a>
+                                    </h3>
+                                    <p class="text-gray-400 text-xs font-medium">
+                                        Oleh: ${video.author || 'Creator'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="px-5 pb-5 pt-2">
+                                <a href="${video.link}" target="_blank" class="w-full text-center block bg-gray-700 hover:bg-red-600 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition duration-200 cursor-pointer shadow-xs">
+                                    Tonton di YouTube 🚀
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    // Tempelkan card ke dalam container grid halaman
+                    gridContainer.innerHTML += videoCard;
+                });
+
+            } catch (error) {
+                console.error("Terjadi galat pengambilan RSS YouTube:", error);
+                loadingIndicator.classList.add('hidden');
+                errorIndicator.classList.remove('hidden');
+            }
+        }
+
+        // Jalankan fungsi otomatis saat halaman landing page selesai dimuat oleh browser
+        window.onload = fetchYouTubeVideos;
+    </script>
+</body>
+</html>
